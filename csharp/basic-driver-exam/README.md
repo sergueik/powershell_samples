@@ -83,6 +83,30 @@ GPU --> END
 
 
 ```
+![Capture Powershell ISE](screenshots/capture-verdict.png)
+
+
+#### Deciphering the Key 
+
+```mermaid
+packet
+    title PCI Configuration Header (offset 0x00)
+    0-15: "Vendor ID (16 bits)"
+    16-31: "Device ID (16 bits)"
+```
+```code
+PCI\VEN_8086&DEV_9A49&SUBSYS_380217AA&REV_01
+```
+
+The fields mean:
+
+|Field|Meaning|Portion in the Example above|
+|-----|-------|----------------------------|
+|`PCI`|Enumerator / bus type|`PCI`|
+|`VEN`|PCI vendor identifier|`8086`|
+|`DEV`|Vendor-assigned device identifier|`9A49`|
+|`SUBSYS`|Subsystem identifiers|`380217AA`|
+|`REV`|Hardware revision|`01`|
 
 ### Background Note
 
@@ -103,3 +127,5 @@ Hardware discovery should reduce installation decisions, not transfer them to th
 
 
 copying an installer error into Copilot, blindly applying the proposed fix, and rerunning the installer is becoming a recognizable form of operational hotfixing. It can occasionally work, but it also conceals the original defect and makes the next installation harder to diagnose.
+
+
