@@ -128,4 +128,46 @@ Hardware discovery should reduce installation decisions, not transfer them to th
 
 copying an installer error into Copilot, blindly applying the proposed fix, and rerunning the installer is becoming a recognizable form of operational hotfixing. It can occasionally work, but it also conceals the original defect and makes the next installation harder to diagnose.
 
+### The enterprise laptop as a managed appliance
 
+ThinkPad is not a recent invention. IBM introduced the brand in 1992, and Lenovo acquired IBM's Personal Computing Division, including ThinkPad, in 2005.
+
+An interesting observation from our hardware-detection experiments is that several bank-supplied ThinkPads appear to share nearly identical hardware configurations and firmware policies, with Intel integrated graphics consistently preferred.
+
+In retrospect, this is entirely logical.
+
+A bank purchasing laptops is not selecting machines primarily for gaming performance or maximum graphics throughput. It is procuring a qualified computing platform with predictable security properties, reliability, serviceability, driver support and lifecycle management.
+
+The procurement checklist is likely to favor:
+
+- A limited and validated hardware configuration matrix.
+- Integrated graphics and predictable driver dependencies.
+- Controlled firmware and BIOS configuration.
+- Restricted boot and peripheral options.
+- Hardware encryption and enterprise security controls.
+- Consistent power-management and recovery behavior.
+- Reduced opportunities for unauthorized configuration changes.
+
+The resulting laptop is closer to a managed computing appliance than a consumer PC.
+
+Its ability to run demanding games was probably never an acceptance criterion.
+
+That observation also explains why a CUDA-detection installer must not assume that every modern Windows laptop contains an NVIDIA GPU. The absence of CUDA hardware can be an intentional and perfectly reasonable enterprise design decision.
+
+
+### A historical note: The Registry, Plug and Play, and Apple
+
+The Windows Registry was not invented specifically for Plug and Play. Its predecessor appeared in Windows 3.1 (1992), initially serving OLE registration, drag-and-drop, and file associations. Windows 95 and Windows NT subsequently expanded it into a centralized hierarchical configuration database, including hardware and driver configuration.
+
+An interesting example of architectural reuse followed: the Registry, originally developed for a different purpose, proved remarkably suitable as a repository for Plug and Play configuration and device information.
+
+Apple had pursued automatic hardware discovery through its Macintosh Slot Manager and NuBus expansion architecture. Later, with PCI-based Power Macintosh systems, Apple adopted Open Firmware (IEEE 1275), which constructed a hardware Device Tree during firmware initialization. This provided a more firmware-oriented, hierarchical description of the machine and its peripherals.
+
+The two approaches illustrate different engineering philosophies:
+
+- **Windows:** a central operating-system-managed configuration database, integrated with Plug and Play and driver management.
+- **Apple Power Macintosh:** firmware-assisted hardware discovery, device-tree construction, and driver identification.
+
+Both approaches addressed the same fundamental problem: hardware should identify itself, the operating system should understand what is installed, and users should not have to manually configure every expansion device.
+
+Our use of `Get-PnpDevice` and the Windows Registry is a small modern example of this historical infrastructure still doing useful work.
