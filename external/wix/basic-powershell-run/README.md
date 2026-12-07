@@ -1,7 +1,7 @@
 ### Info
 
 this directory contains installer of a set of cross invoking Powershell scripts which are invoked during the product install in one or two ways offered by Wix Toolset
-for the side effect (e.g. in this exxamle some information logged to Windows Event Log or custom Scheduled Task is created
+for the side effect (e.g. in this examle some information logged to Windows Event Log or custom Scheduled Task is created
 
 based on [chapter_1 Wix Code example](https://resources.oreilly.com/examples/9781784393212/-/blob/master/chapter_1/code/recipe_2/consoleapplicationinstaller/ConsoleApplicationInstaller/Product.wxs) from the book __WiX 3.6: A Developer's Guide to Windows Installer XML__ published by Packt and misc. stackoverflow posts listed at the end.
 ### Usage
@@ -97,7 +97,7 @@ eventually calling system cmdlet
 write-eventlog -logname testlog -source testlog -eventid 1 -entrytype  information -message 'message from the script'
 ```
 
-![add remove programs](https://github.com/sergueik/powershell_samples/blob/master/external/wix/basic-powershell-run/screenshots/capture-add-remove-programs.png)
+![add remove programs](screenshots/capture-add-remove-programs.png)
 
 The scripts will be installed to `c:\Program Files\Powershell Script Runner`
 
@@ -149,7 +149,6 @@ WixQuietExec:  Error 0x80070057: invalid command line property value
 WixQuietExec:  Error 0x80070057: Failed to get Command Line
 WixQuietExec:  Error 0x80070057: Failed in ExecCommon method
 CustomAction InvokeTestPS1 returned actual error code 1603 (note this may not be 100% accurate if translation happened inside sandbox)
-
 ```
 
 ```text
@@ -247,6 +246,72 @@ CustomAction InvokeTestPS1 returned actual error code 1603 (note this may not be
 ```powershell
 msiexec.exe /l*v a.log /qn /x bin\Debug\Setup.msi
 ```
+### Background
+
+#### Installed script — File table
+
+Script installed on disk:
+
+- Script is included as an ordinary MSI file.
+- Windows Installer installs it into the target directory.
+- Custom action invokes it using its installed path.
+- It remains on disk as part of the installed product
+
+#### Embedded script — Binary table
+
+Script packaged inside MSI
+
+- Script is stored as a Binary table stream.
+- It is not installed as an ordinary product file.
+- The custom action references the embedded resource.
+- For native VBScript/JScript, Windows Installer can execute it directly.
+- For PowerShell, an additional extraction or execution mechanism is necessary.
+
+#### External script — Loose file
+
+Script outside MSI
+
+- Script is not packaged in the MSI.
+- It is already available at an external location, or supplied separately.
+- Custom action invokes it using its external path.
+- The MSI does not control its installation or removal.
+
+
+Windows Installer natively support VBScript/JScript custom-action types, but PowerShell scripts require a PowerShell host (powershell.exe).
+this adds two more alternative categories :
+
+#### VBScript, Binary table	Native MSI script custom action
+#### VBScript, installed file	Native script from installed file
+
+
+### Notes
+
+Official 32-bit Git for Windows installers have been discontinued after version [2.48.1]() - 
+32-bit Installer (Legacy) is available on [releases page]().
+during the install it warns
+
+```text
+Git for Windows (32-bit) is nearing its end of support.
+More information at https://gitforwindows.org/32-bit.html
+```
+There is also an
+Minimal 32-bit Build named [MinGit](https://github.com/evansendra/mingit) which is Maintained but lacks Bash.
+
+__WiX 3.x__ is also retired and available in archived repo [wixtoolset/wix3](https://github.com/wixtoolset/wix3/releases/tag/wix3141rtm) 
+```sh
+curl -skLo ~/Downloads/wix314.exe https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314.exe
+```
+
+```sh
+sc.exe stop wuauserv
+sc.exe config wuauserv start=disabled
+sc.exe queryex wuauserv
+pushd C:\Windows\SoftwareDistribution
+del /s/q *.*
+popd
+```
+
+
 ### See Also
 
   * https://wixtoolset.org/docs/tools/wixext/quietexec/

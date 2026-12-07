@@ -6,14 +6,14 @@ from [source code](https://resources.oreilly.com/examples/9781784393212) of __Wi
 ### Usage
 
 
-* Build the Test App
+#### Build the Test App
 
 ```powershell
 $env:PATH="${env:PATH};C:\Windows\Microsoft.NET\Framework\v4.0.30319"
 msbuild.exe basic-eventlog-tool.sln
 ```
 
-* build Package
+### Build MSI Package
 
 * update guid, version and other attributes (optional)
 
@@ -34,31 +34,89 @@ $xml.Save($name)
 $env:PATH="${env:PATH};C:\Windows\Microsoft.NET\Framework\v4.0.30319"
 msbuild.exe .\Setup\Setup.wixproj
 ```
+< NOTE: if Wix is installed manually, will need to provide the following environment values:
+> ```powershell
+> $env:Wix = 'C:\tools\WiX Toolset v3.11'
+> $env:WixInstallPath = 'C:\tools\WiX Toolset v3.11\bin'
+> ```
+>NOTE: update the `WIX` and `WIXINSTALLPATH` environment accordingly with the system environment
+
 ignore the warning
 ```text
 (Link target) ->
   C:\developer\sergueik\powershell_samples\external\wix\basic-eventlog-source-installer\Setup\Product.wxs(24): warning LGHT1076: ICE69: Mismatched component reference. Entry 'regA097EB236FF6790846B37AC63E0BD38F' of the Registry table belongs to component 'cmpEventSource'. However, the formatted string in column 'Value' references file 'fileMessagesDLL' which belongs to component 'cmpMessagesDLL'. Components are in the same feature. [C:\developer\sergueik\powershell_samples\external\wix\basic-eventlog-source-installer\Setup\Setup.wixproj]
 ```
-the `Setup.msi` will be in `Setup\bin\Debug`.
+the `Setup.msi` will be created under `Setup\bin\Debug`.
 
+* examine the package contents
+
+```
+"c:\Program Files\7-Zip\7z.exe" l Setup\bin\Debug\Setup.msi
+```
+```text
+
+7-Zip 26.06 (x86) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06
+
+Scanning the drive for archives:
+1 file, 32768 bytes (32 KiB)
+
+Listing archive: Setup.msi
+
+--
+Path = Setup.msi
+Type = Compound
+Physical Size = 32768
+Extension = msi
+Cluster Size = 4096
+----
+Path = cab1.cab
+Size = 113
+Packed Size = 128
+--
+Path = cab1.cab
+Type = Cab
+Physical Size = 113
+Method = MSZip
+Blocks = 1
+Volumes = 1
+Volume Index = 0
+ID = 0
+
+   Date      Time    Attr         Size   Compressed  Name
+------------------- ----- ------------ ------------  ------------------------
+2026-12-06 13:43:00 ....A           32               DummyFile
+------------------- ----- ------------ ------------  ------------------------
+2026-12-06 13:43:00                 32        32768  1 files
+
+```
+there are no other files inside this MSI.
+ 
 ### Install
 
 in elevated prompt
 
 * install
 ```cmd
-msiexec.exe /l*v a.log /quiet /i Setup\bin\Debug\Setup.msi
+msiexec.exe /l*v a.log /quiet /i %CD%\Setup\bin\Debug\Setup.msi
+```
+
+Observe in the installer log:
+```MSI (s) (30:F0) [07:02:26:311]: Feature: ProductFeature; Installed: Absent;   Request: Local;   Action: Local
+MSI (s) (30:F0) [07:02:26:311]: Component: FileComponent; Installed: Absent;   Request: Local;   Action: Local
+MSI (s) (30:F0) [07:02:26:311]: Component: EventSourceComponent; Installed: Absent;   Request: Local;   Action: Local
+MSI (s) (30:F0) [07:02:26:311]: Component: __EventSourceComponent65; Installed: Null;   Request: Local;   Action: Local
 ```
 ### confirm
 
+The event Log is just a special Registry setting 
 
 ```powershell
-$name = 'mycustomlog2' ; 
+$name = 'mycustomlog2'
 get-childitem -path HKLM:\SYSTEM\CurrentControlSet\services\eventlog\$name
-
-
-    Hive:
-    HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\services\eventlog\mycustomlog2
+```
+```text
+Hive:
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\services\eventlog\mycustomlog2
 
 
 Name                           Property
@@ -70,9 +128,10 @@ MyCustomEventSource2           EventMessageFile    : C:\Program Files\EventSourc
 ```
 NOTE: if this is the first time the custom event log is installed the cmdlet 
 ```powrshell
+$name = 'mycustomlog2'
 get-eventlog -logname $name
 ```
-prints an error:
+would print an error:
 ```text
 get-eventlog : No matches found
 ```
@@ -90,7 +149,7 @@ combined with
 ```xml
 <util:EventSource KeyPath="yes" EventMessageFile="[#fileId]">
 ```
-attibute  is causing the system level dummy EventLog category message file  resource dll
+attibute is causing the system level dummy EventLog category message file  resource dll
  `c:\Windows\Microsoft.NET\Framework\v4.0.30319\EventLogMessages.dll`
 provided by Microsoft be copied into the application directory as a standard file resource.
 The registry will then contain the values of `CategoryMessageFile` and `EventMessageFile` set to the path to the appplication directory
@@ -104,7 +163,7 @@ is solved by replacing the above attribute with
 <util:EventSource KeyPath="yes" EventMessageFile="$(env.WINDIR)\Microsoft.NET\Framework\v4.0.30319\EventLogMessages.dll">
 ```
 
-![Applications and Services Event Logs](https://github.com/sergueik/powershell_samples/blob/master/external/wix/basic-eventlog-source-installer/screenshots/capture-eventlog-applications-and-services.png)
+![Applications and Services Event Logs](screenshots/capture-eventlog-applications-and-services.png)
 
   * observe the freshly updated custom log file:
 
@@ -174,13 +233,15 @@ keywords:
 ```
 
 
-  * generate new log events
+#### Generate New Log Events
 
 ```cmd
-Program\bin\Debug\EventSourceTestApp.exe
+%cd%\Program\bin\Debug\EventSourceTestApp.exe
 ```
-  * repeat a few times	```
-  * check the logs have been added
+  * repeat a few times
+  * check the logs have been added by opening eventvwr application and navigating to __Applcations and Service Logs__ menu
+
+![capture eventlog application](screenshots/capture-eventlog-applications-and-services2.png)
 
 ```powershell
 get-eventlog -logname Application -source MyCustomEventSource2
@@ -246,7 +307,7 @@ UserName           :
 ```
 (the `Index` will be different)
 
-![Custom Event Log](https://github.com/sergueik/powershell_samples/blob/master/external/wix/basic-eventlog-source-installer/screenshots/capture-custom-eventlog.png)
+![Custom Event Log](screenshots/capture-custom-eventlog.png)
 
 #### Build Stub Message Resource Dll from Source (Optional)
 
@@ -340,7 +401,7 @@ UserName           :
 ```
 Also there was an error observed during uninstall:
 
-![Errror in Uninstall](https://github.com/sergueik/powershell_samples/blob/master/external/wix/basic-eventlog-source-installer/screenshots/capture-error-uninstall.png)
+![Errror in Uninstall](screenshots/capture-error-uninstall.png)
 
 ### Note
 
@@ -387,7 +448,7 @@ The file size of version __4.0.30319.33440__ is 786KB and of version __4.8.3761.
 
 when open in `reshacker` the `EventLogMessages` shows a message table with trivial templates for every Event ID:
 
-![EventLogMessages.dll in reshacker](https://github.com/sergueik/powershell_samples/blob/master/external/wix/basic-eventlog-source-installer/screenshots/capture-reshacker.png)
+![EventLogMessages.dll in reshacker](screenshots/capture-reshacker.png)
 
 indicating it is safe to use with custom logging without explicitly copying a replica when installing event log message file. It is not entirely clear from the Wix Util Extension EventSource Element [documentation](https://wixtoolset.org/docs/v3/xsd/util/eventsource) how to use the %ENVIRONMENT_VARIABLE% syntax to refer to a file already present on the user's machine -  this is a work in progress.
 
@@ -441,7 +502,7 @@ MSI (s) (A8:BC) [17:30:21:677]: Note: 1: 2228 2:  3: Error 4: SELECT `Message` F
 
 is very verbose
 
-![Applications and Services Event Logs](https://github.com/sergueik/powershell_samples/blob/master/external/wix/basic-eventlog-source-installer/screenshots/capture-taskmanager-eventlog.png)
+![Applications and Services Event Logs](screenshots/capture-taskmanager-eventlog.png)
 
 ```cmd
 wevtutil.exe el| findstr -i tasksch
@@ -720,7 +781,7 @@ Task Scheduler launched "{2CB05819-EC0B-4E54-BF45-FA2B6B38E610}"  instance of ta
 ```
 These logs are more than somewhat excessive - the event log is filtered and rendered by __Task Scheduler__ itself, though performance is mediocre
 
-![Applications and Services Event Logs](https://github.com/sergueik/powershell_samples/blob/master/external/wix/basic-eventlog-source-installer/screenshots/capture-taskscheduler-task-history.png)
+![Applications and Services Event Logs](screenshots/capture-taskscheduler-task-history.png)
 
 
 ### NOTE
@@ -774,6 +835,8 @@ $product.save($filepath)
   * [EventLog and resource-only DLL orchestration](https://www.codeproject.com/articles/EventLog-and-resource-only-DLL-orchestration) NOTE: source no longer available, some code is explained inline. Links in the article are no longer avaiable too...
   * tutorial [Using MC.exe, message resources and the NT event log in your own projects](https://www.codeproject.com/articles/Using-MC-exe-message-resources-and-the-NT-event-lo) - NOTE, source in `cpp`
   * logger in C# - An easy way for monitoring .NET applications [codeproject article](https://www.codeproject.com/articles/Logger-in-C-An-easy-way-for-monitoring-NET-applica#comments-section) NOTE: source no longer available, some code is explained inline
+  * [Creating Custom Logs For Windows Event Forwarder](https://github.com/jebidiah-anthony/Windows-Event-Forwarder/blob/master/Creating%20Custom%20Logs.md)
+  * [WiX Toolset v3.x](https://github.com/wixtoolset/wix3)
 
 ---
 ### Author
