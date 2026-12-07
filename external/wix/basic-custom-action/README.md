@@ -1,109 +1,57 @@
-### Info
-
-
-this directory contains code from [codeproject article](https://www.codeproject.com/Articles/511653/Using-WIX-With-Managed-Custom-Action)
-updated to run per-user install. The custom action `MyCustomActionMethod` was originally used to create log file
-
-In addition to writing to log file, for which the user running the installer may not have sufficient access permissions, the custom action creates an event log entry.
-
-
-The second custom action `GetTimeZone` generates a value for WIX MSbuild "session" property `TIME_ZONE` with the data that is accurate on the target machine. This session property can be used in later custom actions, e.g. in command arguments, and in the log messages
-
-### Usage
-
-#### Build the Test App
-
-*  make sure the prerequisite MSBuild projects are present:
-
-```txt
- Directory of c:\Program Files\MSBuild\Microsoft\WiX\v3.x
-
-02/26/2023  05:24 PM    <DIR>          .
-02/26/2023  05:24 PM    <DIR>          ..
-09/15/2019  07:13 AM             4,233 lux.targets
-09/16/2019  02:23 PM             9,067 wix.ca.targets
-09/15/2019  07:13 AM             1,731 wix.nativeca.targets
-09/16/2019  02:23 PM             1,097 wix.targets
-09/16/2019  02:23 PM           145,601 wix200x.targets
-09/16/2019  02:23 PM           146,067 wix2010.targets
-```
-on a 64 bit Windows machine this will be in `Program Files (x86)`
-```cmd
-mkdir "c:\Program Files (x86)\MSBuild\Microsoft\\WiX\v3.x"
 
 ```
 
-```powershell
-
-$env:PATH="${env:PATH};C:\Windows\Microsoft.NET\Framework\v4.0.30319"
-MSBuild.exe .\CustomAction\CustomAction.csproj /t:clean,compile
-```
-in the bin directory will observe additional artifacts:
-```text
-    Directory: CustomAction\bin\Debug
-
-
-Mode                LastWriteTime         Length Name
-----                -------------         ------ ----
--a----        4/11/2023   3:21 PM         251296 CustomAction.CA.dll
--a----        4/11/2023   3:21 PM           4608 CustomAction.dll
--a----        9/16/2019  11:31 PM         184240 Microsoft.Deployment.WindowsInstaller.dll
-```
-
-the purpose of `Microsoft.Deployment.WindowsInstaller.dll` is unknown but the `CustomAction.CA.dll` is referenced in the `Product.wxs` as
-```XML
-<Binary Id="CustomActionBinary" SourceFile="$(var.CustomAction.TargetDir)$(var.CustomAction.TargetName).CA.dll"/>
-```
-#### Package
-
-* compile package
-
-```powershell
-$env:PATH="${env:PATH};C:\Windows\Microsoft.NET\Framework\v4.0.30319"
-cd Setup
-MSBuild.exe Setup.wixproj
-```
-
-the `Setup.msi` will be in `Setup\bin\Debug`.
-if open in the `7-zip` it will show only `dummy.txt` - the dll will be hidden inside the cabinet:
+  * run in regular prompt (Windows 7) or elevated prompt  (Windows 10)
 
 ```cmd
-"c:\Program Files\7-Zip\7z.exe" l Setup.msi
+msiexec.exe /l*v a.log /i Setup\bin\Debug\Setup.msi
 ```
-```text
-7-Zip 9.20  Copyright (c) 1999-2010 Igor Pavlov  2010-11-18
+observe the console window during the installer run
 
-Listing archive: Setup.msi
+![capture  console window](screenshots/capture-paused-run-customaction.png)
 
---
-Path = Setup.msi
-Type = Compound
-Cluster Size = 4096
-Sector Size = 64
-----
-Path = Product.cab
-Folder = -
-Size = 113
-Packed Size = 128
---
-Path = Product.cab
-Type = Cab
-Method = MSZip
-Blocks = 1
-Volumes = 1
+You will need to type `exit` in the console - not close it.
 
-```			
-#### Install
-
-* in regular prompt
-
-```cmd
-msiexec.exe /l*v a.log /i bin\Debug\Setup.msi
-```
 observe in the MSI log (`a.log`):
 
 ```text
 MSI (s) (C4!94) [13:48:01:410]: PROPERTY CHANGE: Adding TIME_ZONE property. Its value is 'Pacific Standard Time'.
+
+
+Action ended 13:28:50: PublishProduct. Return value 1.
+MSI (s) (74:28) [13:28:50:697]: Doing action: CA_GetTimeZone
+MSI (s) (74:28) [13:28:50:697]: Note: 1: 2205 2:  3: ActionText 
+Action start 13:28:50: CA_GetTimeZone.
+MSI (s) (74:D8) [13:28:50:711]: Invoking remote custom action. DLL: C:\Windows\Installer\MSI78CB.tmp, Entrypoint: GetDateTime
+MSI (s) (74:C4) [13:28:50:711]: Generating random cookie.
+MSI (s) (74:C4) [13:28:50:711]: Created Custom Action Server with PID 3432 (0xD68).
+MSI (s) (74:10) [13:28:50:741]: Running as a service.
+MSI (s) (74:B0) [13:28:50:741]: Hello, I'm your 32bit Impersonated custom action server.
+SFXCA: Failed to create temp directory. Error code 5
+CustomAction CA_GetTimeZone returned actual error code 1603 (note this may not be 100% accurate if translation happened inside sandbox)
+
+```
+which is specified in
+```xml
+<CustomAction Id="CA_GetTimeZone" BinaryKey="CustomActionBinary" DllEntry="GetDateTime" Execute="immediate" Return="check"/>
+```
+and
+
+```text
+SI (s) (10:30) [13:42:32:243]: Doing action: CustomActionId
+MSI (s) (10:30) [13:42:32:243]: Note: 1: 2205 2:  3: ActionText 
+Action start 13:42:32: CustomActionId.
+Action ended 13:42:32: CustomActionId. Return value 1.
+MSI (s) (10:30) [13:42:32:243]: Doing action: DisplaySessionVariable
+MSI (s) (10:30) [13:42:32:243]: Note: 1: 2205 2:  3: ActionText 
+Action start 13:42:32: DisplaySessionVariable.
+Action ended 13:42:32: DisplaySessionVariable. Return value 1.
+```
+defined in
+```xml
+<CustomAction Id="CustomActionId" BinaryKey="CustomActionBinary" DllEntry="MyCustomActionMethod" Execute="deferred" HideTarget="yes"/>
+<CustomAction Id="DisplaySessionVariable" Directory="SystemFolder" ExeCommand="cmd /k echo START_TIME = &quot;[START_TIME]&quot;" Execute="deferred" Impersonate="no"/>
+
 ```
 observe the text file created
 
@@ -119,6 +67,15 @@ Mode                LastWriteTime         Length Name
 ----                -------------         ------ ----
 -a----        2/29/2024   1:18 PM              0 installed.txt
 ```
+
+confirm the event log message in `Application`:
+
+![capture eventlog](screenshots/capture-eventlog.png)
+
+```text
+Written log file: c:\temp\installed.txt
+```
+
 * To write to Event Log, will need to create the source first. This requires the following command being call with elevated user rights:
 ```powershell
 new-eventlog -source MyCustomEventSource1 -LogName Application
