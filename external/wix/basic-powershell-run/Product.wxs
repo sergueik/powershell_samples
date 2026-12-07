@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-  <Product Id="*" Name="Powershell Script Runner Installer" Language="1033" Version="1.0.0.0" Manufacturer="My Company" UpgradeCode="{0105d0b1-94a7-456f-8d01-c8767596625b}">
+  <Product Id="*" Name="Powershell Script Runner Installer" Language="1033" Version="1.1.0.0" Manufacturer="My Company" UpgradeCode="{0105d0b1-94a7-456f-8d01-c8767596625b}">
     <Package InstallerVersion="200" Compressed="yes" InstallScope="perMachine"/>
     <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed."/>
     <MediaTemplate EmbedCab="yes"/>
@@ -13,7 +13,7 @@
     <Property Id="MESSAGEID" Value="{287fa6ac-42ba-47b9-b6a2-affedad7b2f7}" />
 
     <Condition Message="This application requires Windows PowerShell."><![CDATA[Installed OR POWERSHELLEXE]]></Condition>
-    <SetProperty Id="WixQuietExecCmdLine" Before="InvokePowershell" Sequence="execute" Value="&quot;[POWERSHELLEXE]&quot; -noprofile -noninteractive -file &quot;[#launcherScript]&quot; &quot;mycustomlog2&quot; &quot;message [MESSAGEID] text&quot; 2"/>
+    <SetProperty Id="WixQuietExecCmdLine" Before="InvokePowershell" Sequence="execute" Value="&quot;[POWERSHELLEXE]&quot; -noprofile -noninteractive -file &quot;[#launcherScript]&quot; &quot;mycustomlog2&quot; &quot;message [MESSAGEID] text&quot; &quot;MyCustomEventSource2&quot; 2"/>
     <CustomAction Id="InvokePowershell" BinaryKey="WixCA" DllEntry="WixQuietExec" Execute="immediate" Return="check" Impersonate="no"/>
     <InstallExecuteSequence>
      <Custom Action="InvokePowershell" After="InstallFinalize"><![CDATA[NOT Installed]]></Custom> 
