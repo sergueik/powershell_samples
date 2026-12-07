@@ -13,7 +13,7 @@
     <Property Id="MESSAGEID" Value="{287fa6ac-42ba-47b9-b6a2-affedad7b2f7}" />
 
     <Condition Message="This application requires Windows PowerShell."><![CDATA[Installed OR POWERSHELLEXE]]></Condition>
-    <SetProperty Id="WixQuietExecCmdLine" Before="InvokePowershell" Sequence="execute" Value="&quot;[POWERSHELLEXE]&quot; -noprofile -noninteractive -file &quot;[#launcherScript]&quot; &quot;testlog&quot; &quot;message [MESSAGEID] text&quot; 2"/>
+    <SetProperty Id="WixQuietExecCmdLine" Before="InvokePowershell" Sequence="execute" Value="&quot;[POWERSHELLEXE]&quot; -noprofile -noninteractive -file &quot;[#launcherScript]&quot; &quot;mycustomlog2&quot; &quot;message [MESSAGEID] text&quot; 2"/>
     <CustomAction Id="InvokePowershell" BinaryKey="WixCA" DllEntry="WixQuietExec" Execute="immediate" Return="check" Impersonate="no"/>
     <InstallExecuteSequence>
      <Custom Action="InvokePowershell" After="InstallFinalize"><![CDATA[NOT Installed]]></Custom> 

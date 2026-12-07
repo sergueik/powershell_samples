@@ -1,7 +1,8 @@
 param(
-  [parameter(position=0)]$logname,
-  [parameter(position=1)]$message,
-  [parameter(position=2)]$eventid = 2
+  [parameter(position=0)]$logname = $null,
+  [parameter(position=1)]$message = $null,
+  [parameter(position=2)]$source = $null,
+  [parameter(position=3)]$eventid = 2
 )
 # NOTE: appears to be necessary to pass all requested positonal parametrs
 $message = $message.ToUpper()
@@ -16,4 +17,4 @@ $message = $message.ToUpper()
 # $script_path = ($MyInvocation.InvocationName) -replace '\\[^\\]*$', ''
 write-host ('POWERSHELL SCRIPT RUN: script_path: {0}' -f $script_path)
 
-. ($script_path + '\' + 'dependency.ps1') -message $message -logname $logname -eventid $eventid
+. ($script_path + '\' + 'dependency.ps1') -message $message -logname $logname -eventid $eventid -source $source
