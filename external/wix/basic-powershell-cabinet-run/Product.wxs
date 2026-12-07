@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?define Description = "Powershell Script Runner Cabinet Installer" ?>
+<?define Name = "Powershell Script Runner Cabinet Installer" ?>
+<?define ApplicationVersion = "1.3.0" ?>
+<?define Manufacturer = "Manufacturer" ?>
+
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  
+  <Product Id="*" Name="Powershell Script Runner Cabinet Installer" Language="1033" Version="1.0.0.0" Version="$(var.ApplicationVersion)" Manufacturer="$(var.Manufacturer)" UpgradeCode="{259469c8-537d-4727-8e84-c38f51594deb}">
+    <Package InstallerVersion="200" Compressed="yes" InstallScope="perMachine"/>
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed."/>
+    <Media Id="1" Cabinet="product.cab" EmbedCab="yes" />
+    <Feature Id="Complete" Title="Powershell Script Runner" Description="Powershell Script Runner Cabinet Installer Complete Install" Level="1" TypicalDefault="install" Display="expand" ConfigurableDirectory="INSTALLFOLDER">
+      <Feature Id="App" Title="Powershell Script Cabinet" Description="Powershell Script Runner Cabinet" Level="1" TypicalDefault="install">
+        <ComponentRef Id="launcherScript" />
+        <ComponentRef Id="dependencyScript" />
+      </Feature>
+    </Feature>
+    <Property Id="POWERSHELLEXE">
+      <RegistrySearch Id="POWERSHELLEXE" Type="raw" Root="HKLM" Key="SOFTWARE\Microsoft\PowerShell\1\ShellIds\Microsoft.PowerShell" Name="Path"/>
+    </Property>
+    <Property Id="MESSAGEID" Value="{0dfb4d1c-254a-4046-b4ee-6862a7d0f550}" />
+    <Condition Message="This application requires Windows PowerShell."><![CDATA[Installed OR POWERSHELLEXE]]></Condition>
+    <SetProperty Id="WixQuietExecCmdLine" Before="InvokePowershell" Sequence="execute" Value="&quot;[POWERSHELLEXE]&quot; -noprofile -noninteractive -file &quot;[#launcherScript]&quot; &quot;mycustomlog2&quot; &quot;message [MESSAGEID] text&quot; &quot;MyCustomEventSource2&quot; 2"/>
+    <CustomAction Id="InvokePowershell" BinaryKey="WixCA" DllEntry="WixQuietExec" Execute="immediate" Return="check" Impersonate="no"/>
+    <InstallExecuteSequence>
+      <Custom Action="InvokePowershell" After="InstallFinalize"><![CDATA[NOT Installed]]></Custom> 
+    </InstallExecuteSequence>
+
+  </Product>
+  <Fragment>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFilesFolder">
+        <Directory Id="INSTALLFOLDER" Name="Powershell Script Runner"/>
+      </Directory>
+    </Directory>
+
+  </Fragment>
+  <Fragment>
+    <Component Id="launcherScript" Guid="{63e80ba9-d367-4d71-984f-2c0bd57b5d10}">
+      <File Id="launcherScript" Name="launcher.ps1" DiskId="1" Source="launcher.ps1" />
+      <RegistryKey Root="HKCU" Key="Software\$(var.Manufacturer)\$(var.Name)">
+        <RegistryValue Name="launcherScript" Value="1" KeyPath="yes" Type="integer" />
+      </RegistryKey>
+      <RemoveFile Id="launcherScript" Name="launcher.ps1" On="uninstall" />
+    </Component>
+    <Component Id="dependencyScript" Guid= "{297e93cf-c4d3-485a-9ee5-8b901f2260c6}">
+      <File Id="dependencyScript" Name="dependency.ps1" DiskId="1" Source="dependency.ps1" />
+      <RegistryKey Root="HKCU" Key="Software\$(var.Manufacturer)\$(var.Name)">
+        <RegistryValue Name="Library" Value="1" KeyPath="yes" Type="integer" />
+      </RegistryKey>
+      <RemoveFile Id="dependencyScript" Name="dependency.ps1" On="uninstall" />
+    </Component>
+  </Fragment>
+</Wix>
