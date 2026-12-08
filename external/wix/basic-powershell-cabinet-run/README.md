@@ -289,8 +289,9 @@ eventually calling system cmdlet
 ```powershell
 write-eventlog -logname mycustomlog2 -source mycustomlog2 -eventid 1 -entrytype  information -message 'message from the script'
 ```
+one can examine the contents of MSI:
 
-![add remove programs](screenshots/capture-add-remove-programs.png)
+![capture event log](screenshots/capture-lessmsi.png)
 
 The scripts will be installed to `c:\Program Files\Powershell Script Runner`
 
